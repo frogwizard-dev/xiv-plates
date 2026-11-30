@@ -640,7 +640,10 @@ local skin = {
 
 function Plates:Refresh()
     local db = ns.db
-    Engine.AuraSettings({ auras = db.enabled and db.auras, allDebuffs = db.allDebuffs })
+    -- The game takes these debuff settings in at a reload (FrogLib writes them only then: see Plates.AuraSettings).
+    if Engine.AuraSettings({ auras = db.enabled and db.auras, allDebuffs = db.allDebuffs }) then
+        ns.Print("type /reload to see the debuff change: the game takes it in at a reload.")
+    end
     Engine.Refresh()
 end
 

@@ -1,5 +1,10 @@
 # XIVPlates
 
+## 0.6.1
+
+- Fixed: errors from Blizzard's nameplate code ("CompactUnitFrame.lua:1226: attempt to compare local 'health' (a secret number value, while execution tainted by ...)"), dozens at a time. Turning on Blizzard's debuff settings for you (debuffs on enemy plates, every debuff of yours) made every plate Blizzard set up afterwards run as if it were the addon's. These game settings are now written as you log out or reload, never while you play. After changing "Your debuffs over the name" or "Every debuff of yours", type /reload to see it (XIVPlates says so).
+- From FrogLib 1.20.0.
+
 ## 0.6.0
 
 - **Friendly plates with a health bar**: with "Friendly names" on, turn on "With a health bar, as party plates are" under it, and other friendly players and NPCs get the full XIV look your group has: the gauge, the name above it and the level and health under it, in the party plates' colours (FFXIV's party green, or class colours for players). Off to start with, so friendly names stay names alone unless you ask.
