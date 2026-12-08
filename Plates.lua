@@ -156,6 +156,9 @@ local function Create(plate)
     plate.chevronRight:SetText("<")
     plate.chevronLeft:Hide()
     plate.chevronRight:Hide()
+    -- Where a click on the plate lands (the engine hands it to the game, see skin.clickArea): an empty region round
+    -- the gauge and its name, placed in Layout.
+    plate.click = plate:CreateTexture()
 end
 
 ------------------------------------------------------------------------------
@@ -166,11 +169,18 @@ end
 
 local casts = {} -- Blizzard cast bar -> our fill over it
 
+-- The fill sits on a frame of its own over the cast bar, and that frame is shown or hidden: the game sets it from a
+-- secret yes/no (SetAlphaFromBoolean), which draws nothing on a texture (EllesmereUI). The spell name and time sit
+-- under the bar, clear of it.
 local function CastFill(cast)
     local fill = casts[cast]
     if not fill then
-        fill = cast:CreateTexture(nil, "ARTWORK", nil, 7)
-        fill:SetAlpha(0)
+        local holder = CreateFrame("Frame", nil, cast)
+        holder:SetAllPoints(cast)
+        holder:SetFrameLevel(cast:GetFrameLevel() + 1)
+        holder:SetAlpha(0)
+        fill = holder:CreateTexture(nil, "ARTWORK", nil, 7)
+        fill.holder = holder
         casts[cast] = fill
     end
     return fill
@@ -180,7 +190,7 @@ function Plates:CastShield(_, cast, shown, ours)
     local db = ns.db
     local on = ours and db.enabled and db.castBar
     if cast.BorderShield then cast.BorderShield:SetAlpha(on and 0 or 1) end
-    Engine.AlphaFrom(CastFill(cast), shown, on and db.castColor)
+    Engine.AlphaFrom(CastFill(cast).holder, shown, on and db.castColor)
 end
 
 local function LayoutCast(plate, db)
@@ -254,7 +264,8 @@ function Plates:Layout(plate)
         return
     end
     gauge:SetStyle(db.style)
-    gauge:SetHeight(db.height + (plate.isTarget and 1 or 0)) -- your target's a pixel thicker
+    plate.gaugeHeight = db.height + (plate.isTarget and 1 or 0) -- your target's a pixel thicker
+    gauge:SetHeight(plate.gaugeHeight)
     gauge:SetTexture(db.texture)
     Engine.OverFill(plate.execute, bar)
     plate.execute:SetTexture(db.texture)
@@ -297,6 +308,16 @@ function Plates:Layout(plate)
     plate.threat:ClearAllPoints()
     local threatX, threatY = Nudge(db, "threat")
     plate.threat:SetPoint("LEFT", bar, "RIGHT", 6 + db.textSize + threatX, threatY)
+    -- The click area: the gauge's length and a bit past its ends, as Blizzard's goes round its own bar, from the name
+    -- on its own row (or a little over the gauge) to a little under it.
+    local pad = math.max(6, db.height)
+    local click = plate.click
+    click:ClearAllPoints()
+    click:SetPoint("LEFT", bar, "LEFT", -10, 0)
+    click:SetPoint("RIGHT", bar, "RIGHT", 10, 0)
+    if db.nameRow then click:SetPoint("TOP", plate.name, "TOP", 0, 2) else click:SetPoint("TOP", bar, "TOP", 0, pad) end
+    click:SetPoint("BOTTOM", bar, "BOTTOM", 0, -pad)
+    plate.questShown = nil -- the "!" and the text beside it placed again
     self:UpdateQuest(plate)
     if plate.friend then return end
 
@@ -323,6 +344,7 @@ function Plates:LayoutName(plate)
     local x, y = Nudge(db, "friend")
     plate.name:ClearAllPoints()
     plate.name:SetPoint("CENTER", plate.bar, "CENTER", x, y)
+    plate.questShown = nil -- the name moved: placed again if it's an enemy's next
     plate.mark:ClearAllPoints()
     plate.mark:SetPoint("RIGHT", plate.name, "LEFT", -4, 0)
 end
@@ -437,6 +459,11 @@ end
 function Plates:UpdateQuest(plate)
     local db = ns.db
     local shown = plate.unit and not plate.friend and db.questMarker and Engine.OnQuest(plate.unit) or false
+    -- Placed only when the "!" comes or goes (or Layout placed the rest again): quest updates come in bursts, for
+    -- every plate.
+    shown = shown and true or false
+    if plate.questShown == shown then return end
+    plate.questShown = shown
     local size = Size(db, db.nameRow and "name" or "left") + 4
     local tuck = math.floor(size * 0.3 + 0.5)                     -- how far the "!" tucks under the text
     local shift = shown and math.floor(size * 0.45 + 0.5) or 0    -- the left text moved over for it
@@ -483,19 +510,35 @@ function Plates:TargetOne(plate, target)
     end
     plate.isTarget = isTarget
     -- Your target's gauge a pixel thicker; no gauge, so no chevrons, on a name plate.
+    -- Only what changed is written: a new target looks at every plate (a gauge's height lays the whole gauge out).
     local chevrons = isTarget and db.chevrons and not bare
-    if not bare then plate.gauge:SetHeight(db.height + (isTarget and 1 or 0)) end
+    local height = db.height + (isTarget and 1 or 0)
+    if not bare and plate.gaugeHeight ~= height then
+        plate.gaugeHeight = height
+        plate.gauge:SetHeight(height)
+    end
     plate.chevronLeft:SetShown(chevrons)
     plate.chevronRight:SetShown(chevrons)
-    plate:SetScale((isTarget and db.targetScale or 1) * (db.scale or 1))
-    plate:SetAlpha((target and not isTarget) and db.otherAlpha or 1)
+    local scale = (isTarget and db.targetScale or 1) * (db.scale or 1)
+    if plate.scaleShown ~= scale then
+        plate.scaleShown = scale
+        plate:SetScale(scale)
+    end
+    local alpha = (target and not isTarget) and db.otherAlpha or 1
+    if plate.alphaShown ~= alpha then
+        plate.alphaShown = alpha
+        plate:SetAlpha(alpha)
+    end
     self:UpdateColour(plate)
     return isTarget
 end
 
+local targetBase -- your target's plate base, for TargetEach
+local function TargetEach(plate) Plates:TargetOne(plate, targetBase) end
+
 function Plates:UpdateTarget()
-    local target = C_NamePlate.GetNamePlateForUnit("target")
-    Engine.Each(function(plate) self:TargetOne(plate, target) end)
+    targetBase = C_NamePlate.GetNamePlateForUnit("target")
+    Engine.Each(TargetEach)
     self:PlaceCombo()
 end
 
@@ -510,38 +553,55 @@ end
 -- plate. While you have none they're see-through (hideEmpty), the room kept, so nothing jumps.
 ------------------------------------------------------------------------------
 
+-- The plate PlaceCombo looks for and the room it's given (module locals, so no closures are made per target change).
+local comboTarget, comboHere, comboRoom
+local function FindComboPlate(plate)
+    if plate.base == comboTarget and not plate.friend then comboHere = plate end
+end
+local function MakeComboRoom(plate)
+    local want = (plate == comboHere) and comboRoom or 0
+    if (plate.comboRoom or 0) ~= want then
+        plate.comboRoom = want
+        Plates:Layout(plate)
+    end
+end
+local function StylePip(gauge, pipWidth, pipHeight)
+    local db = ns.db
+    local color = db.combo.color
+    gauge:SetStyle(db.style)
+    gauge:SetHeight(pipHeight)
+    gauge:SetTexture(db.texture)
+    gauge.bar:SetWidth(pipWidth)
+    gauge:SetColor(color.r, color.g, color.b)
+end
+
+-- The gauge's width as drawn, when it follows the plate (Width 0): measured inside the nameplate it can be secret,
+-- and then the game's nameplate width stands in.
+local function GaugeWidth(bar)
+    local ok, width = pcall(bar.GetWidth, bar)
+    if ok and not FrogLib.issecret(width) and type(width) == "number" and width > 0 then return width end
+    local sized, plateWidth = pcall(C_NamePlate.GetNamePlateSize)
+    if sized and not FrogLib.issecret(plateWidth) and type(plateWidth) == "number" then return plateWidth end
+    return 0
+end
+
 function Plates:PlaceCombo()
     if not combo then return end
     local db, cfg = ns.db, ns.db.combo
-    local target = C_NamePlate.GetNamePlateForUnit("target")
-    local here
-    Engine.Each(function(plate)
-        if plate.base == target and not plate.friend then here = plate end
-    end)
+    comboTarget, comboHere = C_NamePlate.GetNamePlateForUnit("target"), nil
+    Engine.Each(FindComboPlate)
+    local here = comboHere
     local shown = (cfg.enabled and here and db.enabled and combo:Refresh(false)) and true or false
     if not shown then combo.holder:Hide() end
     -- The room: on your target's plate only, and only while the points show.
-    local room = shown and (cfg.gap + cfg.height) or 0
-    Engine.Each(function(plate)
-        local want = (plate == here) and room or 0
-        if (plate.comboRoom or 0) ~= want then
-            plate.comboRoom = want
-            self:Layout(plate)
-        end
-    end)
+    comboRoom = shown and (cfg.gap + cfg.height) or 0
+    Engine.Each(MakeComboRoom)
     if not shown then return end
     local holder = combo.holder
     holder:SetParent(here)
     holder:SetFrameLevel(here.bar:GetFrameLevel() + 2)
-    local width = db.width > 0 and db.width or math.max(20, here.bar:GetWidth() or 0)
-    local color = cfg.color
-    combo:Layout(width, cfg.height, cfg.spacing, function(gauge, pipWidth, pipHeight)
-        gauge:SetStyle(db.style)
-        gauge:SetHeight(pipHeight)
-        gauge:SetTexture(db.texture)
-        gauge.bar:SetWidth(pipWidth)
-        gauge:SetColor(color.r, color.g, color.b)
-    end)
+    local width = db.width > 0 and db.width or math.max(20, GaugeWidth(here.bar))
+    combo:Layout(width, cfg.height, cfg.spacing, StylePip)
     holder:ClearAllPoints()
     holder:SetPoint("TOPLEFT", here.bar, "BOTTOMLEFT", 0, -cfg.gap)
     combo:Update(false, cfg.hideEmpty)
@@ -572,6 +632,9 @@ local UPDATES = {
     end,
     mark = function(plate) Plates:UpdateMark(plate) end,
     quest = function(plate) Plates:UpdateQuest(plate) end,
+    -- Three times a second in a fight (the engine's, see skin.gapText): the threat gap's text, which drifts with
+    -- every hit.
+    gap = function(plate) if ns.db.threatText then Plates:UpdateThreat(plate) end end,
     execute = function(plate)
         Plates:UpdateColour(plate)
         Plates:UpdateExecute(plate)
@@ -627,14 +690,18 @@ local skin = {
     end,
     target = function() Plates:UpdateTarget() end,
     targetPlate = function(plate) Plates:TargetNew(plate) end,
+    gapText = true,
+    -- A gauge plate's click area round our gauge (Width can make it longer or shorter than Blizzard's bar); a name
+    -- plate keeps Blizzard's.
+    clickArea = function(plate) if not Bare(plate) then return plate.click end end,
     castShield = function(unitFrame, cast, shown, ours) Plates:CastShield(unitFrame, cast, shown, ours) end,
     castFill = function(cast) Engine.OverFill(CastFill(cast), cast) end,
     -- An interrupted cast turns red, which ours mustn't cover; the next cast sets it again.
-    castInterrupted = function(cast) CastFill(cast):SetAlpha(0) end,
+    castInterrupted = function(cast) CastFill(cast).holder:SetAlpha(0) end,
     -- Given back to Blizzard (a friendly plate next), or a party plate now: its icon back, our fill away.
     release = function(_, cast)
         if cast.Icon then cast.Icon:SetAlpha(1) end
-        if casts[cast] then casts[cast]:SetAlpha(0) end
+        if casts[cast] then casts[cast].holder:SetAlpha(0) end
     end,
 }
 

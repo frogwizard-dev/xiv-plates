@@ -1,5 +1,14 @@
 # XIVPlates
 
+## 0.6.2
+
+- **Fixed**: a Lua error every second against bosses (anywhere the game hides threat) with threat text on.
+- **Fixed**: clicks on a plate go by our gauge: with a custom width its ends now target, and the space beside a narrow one no longer does. The game still limits clicks to its own plate's size.
+- **Fixed**: the "can't interrupt" colour on casts can show when the game hides whether it can be interrupted. Combo points no longer error when the plate's width is hidden (Width 0). A /reload in a fight no longer tries to write nameplate settings, which the game blocks.
+- **Lighter**: a target change rewrites only what changed on each plate; threat text refreshes on a timer rather than a script every frame, and only the text; the quest "!" is placed again only when it comes or goes.
+
+- **What's new box**: the first login after an update shows what changed since the version you last played, in a box you close with Escape (one box for every Frog Wizard addon that updated); with the gamepad interface on, one line in chat instead ("XIVPlates updated to 0.6.2 - what's new: /xivplates"). The settings have a new What's new page with this version's notes and the two before, and XIVPlates's page in Options > AddOns shows this version's. Nothing on a new install, and in a fight it waits until it's over.
+
 ## 0.6.1
 
 - Fixed: errors from Blizzard's nameplate code ("CompactUnitFrame.lua:1226: attempt to compare local 'health' (a secret number value, while execution tainted by ...)"), dozens at a time. Turning on Blizzard's debuff settings for you (debuffs on enemy plates, every debuff of yours) made every plate Blizzard set up afterwards run as if it were the addon's. These game settings are now written as you log out or reload, never while you play. After changing "Your debuffs over the name" or "Every debuff of yours", type /reload to see it (XIVPlates says so).

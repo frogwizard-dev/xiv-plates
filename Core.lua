@@ -274,7 +274,7 @@ function ns.ToggleConfig()
             { "casts", "Casts & debuffs", BuildCasts },
             { "target", "Target, colours & threat", BuildTarget },
             { "texts", "Text sizes & nudges", BuildTexts },
-        }, { fitTabs = true })
+        }, { fitTabs = true, news = ADDON })
         return
     end
     ns.window:SetShown(not ns.window:IsShown())
@@ -287,6 +287,7 @@ loader:RegisterEvent("ADDON_LOADED")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function(_, event, addonName)
     if event == "ADDON_LOADED" and addonName == ADDON then
+        local fresh = XIVPlatesDB == nil -- a new install: no "updated" line
         XIVPlatesDB = XIVPlatesDB or {}
         local db = XIVPlatesDB
         -- 0.1's first defaults, where left as they were: the newer ones (XIVTarget's font, wider
@@ -312,6 +313,7 @@ loader:SetScript("OnEvent", function(_, event, addonName)
         end
         FrogLib.Util.CopyDefaults(ns.defaults, XIVPlatesDB)
         ns.db = XIVPlatesDB
+        FrogLib.News.Add(ADDON, ns.news, XIVPlatesDB, fresh, "/xivplates")
         ns.OverheadFont() -- before you're in the world, where the game reads it
     elseif event == "PLAYER_LOGIN" then
         ns.Plates:Init()
