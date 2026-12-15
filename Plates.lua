@@ -30,9 +30,10 @@ local RANK = {
     worldboss = "nameplates-icon-elite-gold",
 }
 
--- "reaction": plain hostile red / neutral yellow, tapped grey, players in their class colour.
+-- "reaction": plain hostile red / neutral yellow, tapped grey, players in their class colour (in battlegrounds too,
+-- where the game hides it: hidden, see UpdateColour).
 local REACTION = {
-    tapped = { r = 0.55, g = 0.55, b = 0.55 }, class = true,
+    tapped = { r = 0.55, g = 0.55, b = 0.55 }, class = true, hidden = true,
     hostile = { r = 0.90, g = 0.32, b = 0.25 }, neutral = { r = 0.95, g = 0.85, b = 0.35 },
     friendly = { r = 0.95, g = 0.85, b = 0.35 }, fallback = { r = 0.90, g = 0.32, b = 0.25 },
 }
@@ -56,7 +57,7 @@ local function Tapped(unit)
 end
 
 -- Tapped grey first, then threat (while you're on its list and threat colours are on), then
--- FFXIV's colours or the plain reaction ones.
+-- FFXIV's colours or the plain reaction ones; true after r, g, b for a player's hidden class colour (secret).
 local function Colour(unit)
     local db = ns.db
     if Tapped(unit) then
@@ -115,6 +116,14 @@ local function ComboRoom(plate) return plate and plate.comboRoom or 0 end
 local function CastDrop(db, plate)
     return db.castGap + ComboRoom(plate) + (db.belowBar and (Lift(db) + DetailRow(db)) or 0)
 end
+-- How far before the gauge's left end crowd control sits (the threat text has the right end): past the target
+-- chevron, the raid mark's room, and the rare / elite icon's when it's beside the gauge rather than after the name.
+local function ControlGap(db)
+    local gap = 8 + db.textSize
+    if db.raidMarks then gap = gap + db.markSize end
+    if not db.nameRow and db.rankIcon ~= "off" then gap = gap + 4 + db.rankSize end
+    return gap
+end
 
 local function Text(parent, justify)
     local text = FrogLib.Text.Shadowed(parent)
@@ -159,6 +168,10 @@ local function Create(plate)
     -- Where a click on the plate lands (the engine hands it to the game, see skin.clickArea): an empty region round
     -- the gauge and its name, placed in Layout.
     plate.click = plate:CreateTexture()
+    -- Where crowd control ends, before the gauge (placed in Layout): an empty region of ours, so Blizzard's list
+    -- held to it follows this plate's scale.
+    plate.controlSpot = plate:CreateTexture()
+    plate.controlSpot:SetSize(1, 1)
 end
 
 ------------------------------------------------------------------------------
@@ -277,6 +290,10 @@ function Plates:Layout(plate)
     for _, key in ipairs({ "left", "right", "threat" }) do
         ns.Media:SetFont(plate[key], db.font, Size(db, key), db.outline)
     end
+    -- The name's font object resets its colour, and once a hidden class colour has been on it the colour can't be
+    -- read back to put back (see UpdateColour): coloured again here, as some layouts (combo room, Blizzard's own
+    -- updates) have no colour update after them.
+    if plate.unit then self:UpdateColour(plate) end
     local targetColor = db.colors.target
     for _, chevron in ipairs({ plate.chevronLeft, plate.chevronRight }) do
         ns.Media:SetFont(chevron, db.font, db.textSize + 2, db.outline)
@@ -322,10 +339,13 @@ function Plates:Layout(plate)
     if plate.friend then return end
 
     LayoutCast(plate, db)
-    -- Your debuffs over the name, crowd control past the gauge's right end.
+    -- Your debuffs over the name (in Blizzard's units, unscaled by the plate), crowd control before the gauge's left
+    -- end (at our own region, scaled with the plate).
     local scale = db.scale or 1
     local over = lift + TextOver(db) + 2
-    Engine.PlaceAuras(plate.uf, bar, db.auras and true or false, over * scale, false, (8 + db.textSize) * scale)
+    plate.controlSpot:ClearAllPoints()
+    plate.controlSpot:SetPoint("RIGHT", bar, "LEFT", -ControlGap(db), 0)
+    Engine.PlaceAuras(plate.uf, bar, db.auras and true or false, over * scale, false, nil, plate.controlSpot)
 end
 
 -- A friendly name plate: the name alone in its own size, centred where the gauge would be (hidden),
@@ -341,6 +361,7 @@ function Plates:LayoutName(plate)
     plate.left:SetText("")
     plate.right:SetText("")
     ns.Media:SetNameFont(plate.name, db.font, Size(db, "friend"), db.outline)
+    if plate.unit then self:NameColour(plate) end -- as in Layout: the font object reset it
     local x, y = Nudge(db, "friend")
     plate.name:ClearAllPoints()
     plate.name:SetPoint("CENTER", plate.bar, "CENTER", x, y)
@@ -386,19 +407,25 @@ end
 
 -- The gauge's colour, and the text in a light version of it as FFXIV prints it, by hostility
 -- (whatever the gauge shows for threat), or white. Your target's text in the target colour.
+-- A class colour the game hides (hidden: battlegrounds) only goes to setters, never tested or lightened: the text
+-- takes it as it is.
 function Plates:UpdateColour(plate)
     if Bare(plate) then
         self:NameColour(plate)
         return
     end
-    local r, g, b
+    local r, g, b, hidden
     if plate.friend then
         r, g, b = PartyColour(plate.unit)
     else
-        r, g, b = Colour(plate.unit)
-        if not r then r, g, b = 0.9, 0.32, 0.25 end
+        r, g, b, hidden = Colour(plate.unit)
+        if not (hidden or r) then r, g, b = 0.9, 0.32, 0.25 end
     end
-    plate.gauge:SetColor(r, g, b)
+    if hidden then
+        plate.gauge:SetHiddenColor(r, g, b)
+    else
+        plate.gauge:SetColor(r, g, b)
+    end
     local db = ns.db
     local textR, textG, textB = 1, 1, 1
     if plate.isTarget and db.targetText then
@@ -411,7 +438,11 @@ function Plates:UpdateColour(plate)
             textR, textG, textB = Color.Unit(plate.unit, HOSTILITY)
         end
     elseif db.textColor == "gauge" then
-        textR, textG, textB = Color.Lighten(r, g, b, 0.55)
+        if hidden then
+            textR, textG, textB = r, g, b
+        else
+            textR, textG, textB = Color.Lighten(r, g, b, 0.55)
+        end
     end
     plate.name:SetTextColor(textR, textG, textB)
     plate.left:SetTextColor(textR, textG, textB)

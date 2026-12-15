@@ -26,7 +26,7 @@ ns.defaults = {
     scale = 1,
     texture = "Interface\\Buttons\\WHITE8X8",
     smooth = true,      -- the gauge eases to new values
-    -- "xiv": FFXIV's colours (red engaged, yellow passive); "reaction": plain hostile / neutral.
+    -- "xiv": FFXIV's colours (red engaged, yellow passive); "reaction": plain hostile / neutral, players by class.
     colorMode = "xiv",
     -- The text's colour: "gauge" (a light version of the gauge's, as FFXIV prints it), "reaction"
     -- (by hostility: hostile red, neutral yellow, whatever threat colour the gauge has) or "white".
@@ -124,7 +124,7 @@ end
 
 local LEFT, RIGHT, COLUMN_WIDTH, INDENT = 0, 380, 360, 20
 local STYLES = UI.Options("line", "Line (thin glow, like XIVTarget)", "framed", "Framed (gold rim, like XIVPlayer)")
-local COLOR_MODES = UI.Options("xiv", "FFXIV colours", "reaction", "Hostile red, neutral yellow")
+local COLOR_MODES = UI.Options("xiv", "FFXIV colours", "reaction", "Red/yellow, players by class")
 local TEXT_COLORS = UI.Options("gauge", "A light version of the gauge's", "reaction",
     "By hostility (hostile red, neutral yellow)", "white", "White")
 local RANKS = UI.Options("rare", "Rares and rare elites", "all", "Rares and elites", "off", "None")

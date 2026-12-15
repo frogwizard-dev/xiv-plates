@@ -2,6 +2,11 @@
 -- the What's new box and page. Don't edit this: edit CHANGELOG.md.
 local _, ns = ...
 ns.news = {
+    { "0.6.3", [=[
+- **Enemy players in class colours, in battlegrounds too**: the second colour choice (Target, colours & threat > Colours) has always coloured players by class, and now says so: "Red/yellow, players by class". Hostile NPCs stay red, neutral ones yellow; tapped grey and threat colours still come first. In battlegrounds and arenas the game hides a player's class from addons, so enemy players were plain red there; now they get their class colour too. There the gauge has no glow, and text set to a light version of the gauge's colour takes the class colour unlightened: the game lets addons pass a hidden colour on, not change it.
+- **Fixed**: crowd control icons sat past the gauge's right end, under the threat text. They now sit before its left end, past the raid mark.
+- From FrogLib 1.29.0.
+]=] },
     { "0.6.2", [=[
 - **Fixed**: a Lua error every second against bosses (anywhere the game hides threat) with threat text on.
 - **Fixed**: clicks on a plate go by our gauge: with a custom width its ends now target, and the space beside a narrow one no longer does. The game still limits clicks to its own plate's size.
@@ -13,10 +18,5 @@ ns.news = {
     { "0.6.1", [=[
 - Fixed: errors from Blizzard's nameplate code ("CompactUnitFrame.lua:1226: attempt to compare local 'health' (a secret number value, while execution tainted by ...)"), dozens at a time. Turning on Blizzard's debuff settings for you (debuffs on enemy plates, every debuff of yours) made every plate Blizzard set up afterwards run as if it were the addon's. These game settings are now written as you log out or reload, never while you play. After changing "Your debuffs over the name" or "Every debuff of yours", type /reload to see it (XIVPlates says so).
 - From FrogLib 1.20.0.
-]=] },
-    { "0.6.0", [=[
-- **Friendly plates with a health bar**: with "Friendly names" on, turn on "With a health bar, as party plates are" under it, and other friendly players and NPCs get the full XIV look your group has: the gauge, the name above it and the level and health under it, in the party plates' colours (FFXIV's party green, or class colours for players). Off to start with, so friendly names stay names alone unless you ask.
-- **Your own name in the XIV font**: "Names the game draws over heads in this font" (Look & text page, under Text) puts the names the game draws itself, your own above your head and anyone without a plate, in XIVPlates' font, so yours matches the friendly names around you. The game reads it as you log in, so log out and back in after turning it on or changing the font. Its size stays the game's. Off to start with.
-- From FrogLib 1.18.0.
 ]=] },
 }

@@ -1,5 +1,11 @@
 # XIVPlates
 
+## 0.6.3
+
+- **Enemy players in class colours, in battlegrounds too**: the second colour choice (Target, colours & threat > Colours) has always coloured players by class, and now says so: "Red/yellow, players by class". Hostile NPCs stay red, neutral ones yellow; tapped grey and threat colours still come first. In battlegrounds and arenas the game hides a player's class from addons, so enemy players were plain red there; now they get their class colour too. There the gauge has no glow, and text set to a light version of the gauge's colour takes the class colour unlightened: the game lets addons pass a hidden colour on, not change it.
+- **Fixed**: crowd control icons sat past the gauge's right end, under the threat text. They now sit before its left end, past the raid mark.
+- From FrogLib 1.29.0.
+
 ## 0.6.2
 
 - **Fixed**: a Lua error every second against bosses (anywhere the game hides threat) with threat text on.
