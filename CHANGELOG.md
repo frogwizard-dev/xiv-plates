@@ -1,5 +1,10 @@
 # XIVPlates
 
+## 0.6.4
+
+- **EllesmereUI's fonts show again**: EllesmereUI 10.1 renamed its fonts, so a font picked from its list before then (Expressway, say) stopped showing. The plates' text and the overhead names drew in a stand-in font instead, and the font list ticked nothing. XIVPlates now finds the font under its new name, and the list ticks it again.
+- From FrogLib 1.30.0.
+
 ## 0.6.3
 
 - **Enemy players in class colours, in battlegrounds too**: the second colour choice (Target, colours & threat > Colours) has always coloured players by class, and now says so: "Red/yellow, players by class". Hostile NPCs stay red, neutral ones yellow; tapped grey and threat colours still come first. In battlegrounds and arenas the game hides a player's class from addons, so enemy players were plain red there; now they get their class colour too. There the gauge has no glow, and text set to a light version of the gauge's colour takes the class colour unlightened: the game lets addons pass a hidden colour on, not change it.

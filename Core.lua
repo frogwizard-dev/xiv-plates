@@ -107,7 +107,9 @@ function ns.OverheadFont()
         nameFontSet = false
         return
     end
-    local font = FrogLib.Media.Usable(db.font) and db.font or ns.defaults.font
+    -- The game gets the file itself, so an EllesmereUI font saved by its name before EllesmereUI 10.1 goes by its
+    -- current one (Media's SetFont does the same for the plates' own text).
+    local font = FrogLib.Media.Usable(db.font) and FrogLib.Media.Current(db.font) or ns.defaults.font
     UNIT_NAME_FONT_ROMAN = font
     if LATIN_CLIENT then UNIT_NAME_FONT = font end
     nameFontSet = true

@@ -2,6 +2,10 @@
 -- the What's new box and page. Don't edit this: edit CHANGELOG.md.
 local _, ns = ...
 ns.news = {
+    { "0.6.4", [=[
+- **EllesmereUI's fonts show again**: EllesmereUI 10.1 renamed its fonts, so a font picked from its list before then (Expressway, say) stopped showing. The plates' text and the overhead names drew in a stand-in font instead, and the font list ticked nothing. XIVPlates now finds the font under its new name, and the list ticks it again.
+- From FrogLib 1.30.0.
+]=] },
     { "0.6.3", [=[
 - **Enemy players in class colours, in battlegrounds too**: the second colour choice (Target, colours & threat > Colours) has always coloured players by class, and now says so: "Red/yellow, players by class". Hostile NPCs stay red, neutral ones yellow; tapped grey and threat colours still come first. In battlegrounds and arenas the game hides a player's class from addons, so enemy players were plain red there; now they get their class colour too. There the gauge has no glow, and text set to a light version of the gauge's colour takes the class colour unlightened: the game lets addons pass a hidden colour on, not change it.
 - **Fixed**: crowd control icons sat past the gauge's right end, under the threat text. They now sit before its left end, past the raid mark.
@@ -14,9 +18,5 @@ ns.news = {
 - **Lighter**: a target change rewrites only what changed on each plate; threat text refreshes on a timer rather than a script every frame, and only the text; the quest "!" is placed again only when it comes or goes.
 
 - **What's new box**: the first login after an update shows what changed since the version you last played, in a box you close with Escape (one box for every Frog Wizard addon that updated); with the gamepad interface on, one line in chat instead ("XIVPlates updated to 0.6.2 - what's new: /xivplates"). The settings have a new What's new page with this version's notes and the two before, and XIVPlates's page in Options > AddOns shows this version's. Nothing on a new install, and in a fight it waits until it's over.
-]=] },
-    { "0.6.1", [=[
-- Fixed: errors from Blizzard's nameplate code ("CompactUnitFrame.lua:1226: attempt to compare local 'health' (a secret number value, while execution tainted by ...)"), dozens at a time. Turning on Blizzard's debuff settings for you (debuffs on enemy plates, every debuff of yours) made every plate Blizzard set up afterwards run as if it were the addon's. These game settings are now written as you log out or reload, never while you play. After changing "Your debuffs over the name" or "Every debuff of yours", type /reload to see it (XIVPlates says so).
-- From FrogLib 1.20.0.
 ]=] },
 }
